@@ -38,6 +38,7 @@ dt,dd{margin:0;padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:a
 .note{color:var(--dim);font-size:14px;max-width:70ch}.err{color:var(--red)}
 .pdf{margin-top:16px}#pdfMsg:empty{display:none}
 .isp{flex-basis:100%;font-size:18px}.isp:empty{display:none}#hidden{background:#fff;color:#111;border-radius:8px;padding:12px 14px;margin-bottom:16px}
+main a{color:light-dark(#0a4fe0,#8fb4ff);display:inline-block;padding:10px 0}
 #recent{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#recent button{background:none;color:var(--ink);border:1px solid var(--line);font-weight:400}
 </style>
 </head>
@@ -51,15 +52,16 @@ dt,dd{margin:0;padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:a
 <p id="status" role="status"></p>
 </div></div></header>
 <main class="w">
-<h2>Vyhledat IP adresu nebo doménu</h2>
-<form id="form"><input id="q" aria-label="IP adresa nebo doména" placeholder="8.8.8.8, 2001:4860:4860::8888, seznam.cz" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"><button id="go">Vyhledat</button></form>
+<h2>Vyhledat doménu nebo IP adresu</h2>
+<p class="note">Ukáže registraci domény i údaje o jejích IP adresách a výsledek rovnou uloží do PDF.</p>
+<form id="form"><input id="q" aria-label="Doména nebo IP adresa" placeholder="seznam.cz nebo 8.8.8.8" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"><button id="go">Vyhledat</button></form>
 <div id="recent"></div>
 <div class="pdf"><button type="button" id="pdfFound" hidden>Stáhnout PDF</button></div>
 <p id="pdfMsg" class="err" role="alert"></p>
 <div id="found" aria-live="polite"></div>
 <section style="margin-top:36px"><h2>Údaje o mém připojení</h2><button type="button" id="pdfMine" hidden>Stáhnout PDF</button><div id="mine"><p class="note">Načítám…</p></div></section>
 <p class="note" style="margin-top:32px">Adresa, síť a registrace pocházejí ze živých zdrojů. Poloha je vždy jen odhad podle databáze: může být o desítky až stovky kilometrů vedle, hlavně u mobilních dat. S VPN nebo Soukromým přenosem na iCloudu uvidíte adresu té služby.</p>
-<p class="note">Dotazy jdou přímo z vašeho zařízení na ipify, icanhazip, ident.me, ipwho.is, RIPEstat, RDAP a Google DNS. Historie hledání zůstává jen v tomto prohlížeči.</p>
+<p class="note">Dotazy jdou přímo z vašeho zařízení na ipify, icanhazip, ident.me, ipwho.is, RIPEstat, Google DNS a registry domén a adres (RDAP). Historie hledání zůstává jen v tomto prohlížeči.</p>
 </main>
 <script src="jspdf.min.js"></script>
 <script src="pdf-font.js"></script>
@@ -84,7 +86,7 @@ const flat=l=>(l||[]).flatMap(e=>[e,...flat(e.entities)]);
 
 const details=async ip=>{
   const e=encodeURIComponent(ip),[g,n,r,p]=await Promise.allSettled([
-    get(`https://ipwho.is/${e}?lang=en`),get(`https://stat.ripe.net/data/prefix-overview/data.json?resource=${e}`),get(`https://rdap.org/ip/${ip}`,'json',8000).catch(()=>get(`https://rdap.db.ripe.net/ip/${ip}`,'json',8000)),dns(ptrName(ip),'PTR')]);
+    get(`https://ipwho.is/${e}?lang=en`),get(`https://stat.ripe.net/data/prefix-overview/data.json?resource=${e}`),get(`https://rdap.db.ripe.net/ip/${ip}`,'json',8000).catch(()=>get(`https://rdap.org/ip/${ip}`,'json',8000)),dns(ptrName(ip),'PTR')]);
   const rows=[['Verze',family(ip)===4?'IPv4':'IPv6']],bad=[];
   const G=g.value;
   if(G&&G.success===false&&/reserved|private/i.test(G.message||''))return{rows:[...rows,['Typ','Soukromá nebo vyhrazená adresa. Na internetu nemá polohu ani poskytovatele.']],bad};
@@ -104,9 +106,52 @@ const details=async ip=>{
   if(p.status==='fulfilled')rows.push(['Reverzní DNS',p.value.map(x=>x.replace(/\.$/,'')).join(', ')||'Není nastavené']);else bad.push('reverzní DNS');
   return{rows:rows.filter(x=>x[1]),bad,isp,hosting}};
 
+// Registrace domény (nástupce WHOIS, protokol RDAP)
+const STAV={active:'aktivní',inactive:'neaktivní',locked:'uzamčená',associated:'používaná',validated:'ověřená',
+  'client transfer prohibited':'převod zakázán registrátorem','server transfer prohibited':'převod zakázán registrem',
+  'client update prohibited':'změny zakázány registrátorem','server update prohibited':'změny zakázány registrem',
+  'client delete prohibited':'smazání zakázáno registrátorem','server delete prohibited':'smazání zakázáno registrem',
+  'client hold':'pozastavená registrátorem','server hold':'pozastavená registrem','pending delete':'čeká na smazání','pending transfer':'probíhá převod',
+  'redemption period':'v ochranné lhůtě po vypršení','auto renew period':'po automatickém prodloužení','add period':'nově zaregistrovaná'};
+// Velké registry se ptáme přímo, ostatní najde rozcestník rdap.org (ten občas dotaz odmítne, proto opakování).
+const REG={cz:'https://rdap.nic.cz/',com:'https://rdap.verisign.com/com/v1/',net:'https://rdap.verisign.com/net/v1/',org:'https://rdap.publicinterestregistry.org/rdap/'};
+const rdapDomain=async host=>{
+  const parts=host.split('.'),direct=REG[parts.at(-1)];
+  for(let i=0;i<parts.length-1;i++){
+    const name=parts.slice(i).join('.'),ask=b=>fetch(b+'domain/'+encodeURIComponent(name),{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(9000)}).then(r=>{if(r.status===429||r.status>=500)throw Error('HTTP '+r.status);return r});
+    let r;for(const[b,wait]of[[direct||'https://rdap.org/',0],['https://rdap.org/',1500],['https://rdap.org/',4000]]){
+      if(wait)await new Promise(z=>setTimeout(z,wait));
+      try{r=await ask(b);break}catch{}}
+    if(!r)throw Error('registr neodpovídá');
+    if(r.ok)return{name,data:await r.json()};
+    if(new URL(r.url).hostname==='rdap.org'&&r.status===404)return{name:parts.slice(-2).join('.'),unsupported:true};
+    if(r.status!==404&&r.status!==400)throw Error('HTTP '+r.status);
+  }
+  return{name:parts.slice(-2).join('.'),free:true}};
+const registration=async host=>{
+  let f;try{f=await rdapDomain(host)}catch{return[host,{rows:[['Doména',host]],bad:['registrace domény'],whois:host}]}
+  const rows=[['Doména',f.name]];
+  if(f.unsupported)return[f.name,{rows:[...rows,['Registrace',`Registr koncovky .${f.name.split('.').pop()} tyto údaje aplikacím neposkytuje.`]],bad:[],whois:f.name}];
+  if(f.free)return[f.name,{rows:[...rows,['Registrace','V registru nebyla nalezena, zřejmě není zaregistrovaná.']],bad:[],whois:f.name}];
+  const D=f.data,more=(D.links||[]).find(l=>l.rel==='related'&&/^https:/.test(l.href)&&/rdap/.test(l.type||'')&&/\/domain\//.test(l.href));
+  const M=more?await get(more.href,'json',6000).catch(()=>null):null;
+  const E=[...flat(M?.entities),...flat(D.entities)],role=x=>E.filter(e=>e.roles?.includes(x));
+  const val=(x,k)=>{for(const e of role(x)){const v=card(e,k),t=Array.isArray(v)?v.flat().filter(Boolean).join(', '):v;if(t&&!/redacted|not disclosed/i.test(t))return t}return''};
+  const day=a=>{const e=(D.events||[]).find(x=>x.eventAction===a);return e?new Date(e.eventDate):null},cz=d=>d?d.toLocaleDateString('cs-CZ',{dateStyle:'long'}):'';
+  const exp=day('expiration'),left=exp?Math.floor((exp-Date.now())/864e5):0;
+  const reg=role('registrar')[0],ns=(D.nameservers||[]).map(n=>(n.ldhName||'').toLowerCase().replace(/\.$/,'')).filter(Boolean);
+  rows.push(['Registrátor',val('registrar','fn')||val('registrar','org')||reg?.handle],['Držitel',val('registrant','org')||val('registrant','fn')||'V dostupných údajích není uveden'],
+    ['Zaregistrována',cz(day('registration'))],['Poslední změna',cz(day('last changed'))],
+    ['Platí do',exp?`${cz(exp)} (${left<0?'už vypršela':'zbývá dnů: '+left})`:''],
+    ['Stav',(D.status||[]).map(x=>STAV[x.toLowerCase()]||x).join(', ')],['DNS servery',ns.join(', ')],
+    ['DNSSEC',D.secureDNS?(D.secureDNS.delegationSigned||D.secureDNS.dsData?.length||D.secureDNS.keyData?.length?'zapnuté':'vypnuté'):''],
+    ['Kontakt pro zneužití',val('abuse','email')]);
+  return[f.name,{rows:rows.filter(x=>x[1]),bad:[],whois:f.name}]};
+
 const el=(t,s,c)=>{const x=document.createElement(t);if(s!=null)x.textContent=s;if(c)x.className=c;return x};
 const show=(box,list)=>box.replaceChildren(...list.flatMap(([ip,d])=>{const dl=el('dl');d.rows.forEach(([k,v])=>dl.append(el('dt',k),el('dd',v)));
-  return[el('h3',ip),dl,...(d.bad.length?[el('p','Teď se nepodařilo načíst: '+d.bad.join(', ')+'. Zkuste to znovu.','err')]:[])]}));
+  const a=d.whois&&el('a','Otevřít na whois.com');if(a){a.href='https://www.whois.com/whois/'+encodeURIComponent(d.whois);a.target='_blank';a.rel='noopener noreferrer'}
+  return[el('h3',ip),dl,...(a?[a]:[]),...(d.bad.length?[el('p','Teď se nepodařilo načíst: '+d.bad.join(', ')+'. Zkuste to znovu.','err')]:[])]}));
 
 const ready={};
 const offer=(id,data)=>{ready[id]=data;$(id).hidden=!data};
@@ -132,7 +177,7 @@ const makePdf=({title,list,extra,time})=>{
   put([line('Poloha je jen odhad podle databáze. Zdroje: ipwho.is, RIPEstat, RDAP, Google DNS.',L,R-L,9,'normal',90)]);
   const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFont('DejaVu','normal');d.setFontSize(9);d.setTextColor(90);d.text(i+' / '+n,R,289,{align:'right'})}
   return d.output('blob')};
-const savePdf=async id=>{
+const savePdf=async(id,auto)=>{
   const data=ready[id];if(!data)return;$('pdfMsg').textContent='';
   try{
     const p=x=>String(x).padStart(2,'0'),t=data.time;
@@ -140,7 +185,7 @@ const savePdf=async id=>{
     const name=`ip-${what}-${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}-${p(t.getHours())}${p(t.getMinutes())}.pdf`;
     const f=new File([makePdf(data)],name,{type:'application/pdf'});
     // Aplikace na ploše iPhonu: soubor se spolehlivěji ukládá přes nabídku Sdílet.
-    if(navigator.standalone&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+    if(navigator.standalone&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return;if(auto){$('pdfMsg').textContent='PDF je připravené. Uložte ho tlačítkem Stáhnout PDF.';return}}}
     const a=el('a'),u=URL.createObjectURL(f);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
   }catch(e){console.error(e);$('pdfMsg').textContent='PDF se nepodařilo vytvořit. Obnovte aplikaci a zkuste to znovu.'}};
 
@@ -164,7 +209,7 @@ const refresh=async force=>{
     else if(force||key!==shown){
       offer('pdfMine',null);setIsp([]);$('mine').replaceChildren(el('p','Načítám…','note'));
       const l=await Promise.all(ips.map(async i=>[i,await details(i)]));
-      show($('mine'),l);setIsp(l);offer('pdfMine',{title:'Moje IP adresy',name:'moje-adresy',list:l,time:new Date()});shown=l.some(x=>x[1].bad.length)?'':key}
+      show($('mine'),l);setIsp(l);offer('pdfMine',{title:'Moje IP adresy',name:'moje-adresy',list:l,time:new Date()});if(force)savePdf('pdfMine',true);shown=l.some(x=>x[1].bad.length)?'':key}
   }finally{busy=false;$('refresh').disabled=false;if(again){again=false;refresh()}}};
 
 let recent=[];try{recent=JSON.parse(localStorage.getItem('ip-recent'))||[]}catch{}
@@ -172,9 +217,9 @@ const drawRecent=()=>$('recent').replaceChildren(...recent.map(s=>{const b=el('b
 let seq=0;
 const search=async()=>{
   const my=++seq,box=$('found'),say=(t,c)=>{if(my===seq)box.replaceChildren(el('p',t,c))};
-  offer('pdfFound',null);
+  offer('pdfFound',null);$('pdfMsg').textContent='';
   let s=$('q').value.trim();if(!s)return say('Zadejte IP adresu nebo doménu.','err');
-  s=s.replace(/^\[(.*)\]$/,'$1');let ips;
+  s=s.replace(/^\[(.*)\]$/,'$1');let ips,reg=null;
   say('Hledám…','note');
   try{
     if(is4(s))ips=[s];
@@ -183,11 +228,12 @@ const search=async()=>{
       let host='';try{host=new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(s)?s:'http://'+s).hostname.replace(/^\[|\]$/g,'')}catch{}
       if(/^[\d.]+$/.test(s)||!host||(!family(host)&&!host.includes('.')))return say('Tohle není platná IP adresa ani doména.','err');
       if(family(host))ips=[host];
-      else{const[a,b]=await Promise.all([dns(host,'A'),dns(host,'AAAA')]);ips=[...a,...b];if(!ips.length)return say(`Doména ${host} nemá žádnou IP adresu.`,'err')}
+      else{reg=registration(host);const[a,b]=await Promise.all([dns(host,'A'),dns(host,'AAAA')]);ips=[...a,...b]}
     }
-    const l=await Promise.all(ips.slice(0,6).map(async i=>[i,await details(i)]));
+    const l=await Promise.all([...(reg?[reg]:[]),...ips.slice(0,6).map(async i=>[i,await details(i)])]);
+    if(reg&&!ips.length)l[0][1].rows.push(['IP adresa','Doména žádnou nemá']);
     if(my!==seq)return;
-    show(box,l);offer('pdfFound',{title:'Výsledek pro '+s,name:s,list:l,extra:ips.slice(6),time:new Date()});
+    show(box,l);offer('pdfFound',{title:'Výsledek pro '+s,name:s,list:l,extra:ips.slice(6),time:new Date()});savePdf('pdfFound',true);
     if(ips.length>6)box.append(el('p','Další adresy: '+ips.slice(6).join(', ')));
     recent=[s,...recent.filter(x=>x!==s)].slice(0,6);try{localStorage.setItem('ip-recent',JSON.stringify(recent))}catch{}drawRecent();
   }catch{say('Vyhledání se nezdařilo. Zkontrolujte připojení a zkuste to znovu.','err')}};

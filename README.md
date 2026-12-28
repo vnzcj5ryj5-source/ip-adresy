@@ -1,6 +1,6 @@
 # IP adresy
 
-Webová aplikace, která ukáže vaši veřejnou IPv4 a IPv6 adresu, vyhledá údaje o libovolné IP adrese nebo doméně a uloží výsledek do PDF.
+Webová aplikace, která ukáže vaši veřejnou IPv4 a IPv6 adresu, vyhledá registraci domény (jako WHOIS) nebo údaje o IP adrese a výsledek automaticky uloží do PDF.
 
 Spuštění: https://vnzcj5ryj5-source.github.io/ip-adresy/
 
