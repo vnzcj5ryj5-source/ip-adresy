@@ -37,6 +37,7 @@ dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);margin:0}
 dt,dd{margin:0;padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}dt{color:var(--dim);padding-right:12px}
 .note{color:var(--dim);font-size:14px;max-width:70ch}.err{color:var(--red)}
 .pdf{margin-top:16px}#pdfMsg:empty{display:none}
+.isp{flex-basis:100%;font-size:18px}.isp:empty{display:none}#hidden{background:#fff;color:#111;border-radius:8px;padding:12px 14px;margin-bottom:16px}
 #recent{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#recent button{background:none;color:var(--ink);border:1px solid var(--line);font-weight:400}
 </style>
 </head>
@@ -44,8 +45,9 @@ dt,dd{margin:0;padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:a
 <header><div class="w">
 <div class="top"><h1>Moje IP adresy</h1><button id="refresh" type="button">Obnovit</button></div>
 <div class="me">
-<p>IPv4</p><div class="row"><div class="ip no" id="ip4">Zjišťuji…</div><button type="button" id="copy4" hidden>Kopírovat</button></div>
-<p>IPv6</p><div class="row"><div class="ip no" id="ip6">Zjišťuji…</div><button type="button" id="copy6" hidden>Kopírovat</button></div>
+<p>IPv4</p><div class="row"><div class="ip no" id="ip4">Zjišťuji…</div><button type="button" id="copy4" hidden>Kopírovat</button><div class="isp" id="isp4"></div></div>
+<p>IPv6</p><div class="row"><div class="ip no" id="ip6">Zjišťuji…</div><button type="button" id="copy6" hidden>Kopírovat</button><div class="isp" id="isp6"></div></div>
+<p id="hidden" role="status" hidden></p>
 <p id="status" role="status"></p>
 </div></div></header>
 <main class="w">
@@ -88,17 +90,19 @@ const details=async ip=>{
   if(G&&G.success===false&&/reserved|private/i.test(G.message||''))return{rows:[...rows,['Typ','Soukromá nebo vyhrazená adresa. Na internetu nemá polohu ani poskytovatele.']],bad};
   if(G?.success){
     let country=G.country;try{country=new Intl.DisplayNames(['cs'],{type:'region'}).of(G.country_code)||country}catch{}
-    rows.push(['Poskytovatel',G.connection?.isp],['Země',country],['Kraj a město (odhad)',[G.region,G.city].filter(Boolean).join(', ')],['Souřadnice (odhad)',G.latitude!=null&&G.longitude!=null?`${G.latitude.toFixed(3)}, ${G.longitude.toFixed(3)}`:'']);
+    rows.push(['Země',country],['Kraj a město (odhad)',[G.region,G.city].filter(Boolean).join(', ')],['Souřadnice (odhad)',G.latitude!=null&&G.longitude!=null?`${G.latitude.toFixed(3)}, ${G.longitude.toFixed(3)}`:'']);
     const z=G.timezone?.id;if(z)try{rows.push(['Místní čas',new Date().toLocaleString('cs-CZ',{timeZone:z,dateStyle:'medium',timeStyle:'short'})+` (${z})`])}catch{}
-  }else bad.push('poloha a poskytovatel');
+  }else bad.push('poloha');
   const N=n.value?.data;
+  const isp=G?.connection?.isp||G?.connection?.org||(N?.announced?N.asns[0]?.holder:'')||'',hosting=G?.connection?.type==='hosting';
+  if(isp)rows.splice(1,0,['Poskytovatel',isp]);else bad.push('poskytovatel');
   if(N)rows.push(['Síť (ASN)',N.announced?N.asns.map(a=>`AS${a.asn} ${a.holder}`).join('; '):'Adresa není na internetu ohlášená'],['Rozsah v internetu',N.announced?N.resource:'']);else bad.push('síť (ASN)');
   const R=r.value;
   if(R){const E=flat(R.entities),o=E.filter(x=>x.roles?.includes('registrant')&&!/^MNT-|-MNT$/i.test(x.handle||card(x,'fn')||'')).sort((x,y)=>(card(y,'kind')==='org')-(card(x,'kind')==='org'))[0],a=E.find(x=>x.roles?.includes('abuse'));
     rows.push(['Registrovaný rozsah',R.startAddress&&R.endAddress?`${R.startAddress} – ${R.endAddress}`:''],['Název rozsahu',R.name],['Držitel',o&&card(o,'fn')],['Kontakt pro zneužití',a&&card(a,'email')]);
   }else bad.push('registrace');
   if(p.status==='fulfilled')rows.push(['Reverzní DNS',p.value.map(x=>x.replace(/\.$/,'')).join(', ')||'Není nastavené']);else bad.push('reverzní DNS');
-  return{rows:rows.filter(x=>x[1]),bad}};
+  return{rows:rows.filter(x=>x[1]),bad,isp,hosting}};
 
 const el=(t,s,c)=>{const x=document.createElement(t);if(s!=null)x.textContent=s;if(c)x.className=c;return x};
 const show=(box,list)=>box.replaceChildren(...list.flatMap(([ip,d])=>{const dl=el('dl');d.rows.forEach(([k,v])=>dl.append(el('dt',k),el('dd',v)));
@@ -142,6 +146,10 @@ const savePdf=async id=>{
 
 const cur={4:null,6:null};let busy=false,again=false,shown='';
 const setIp=(v,ip,msg)=>{cur[v]=ip;const b=$('ip'+v);b.textContent=ip||msg;b.classList.toggle('no',!ip);$('copy'+v).hidden=!ip};
+const setIsp=l=>{
+  for(const v of[4,6])$('isp'+v).textContent=l.find(([ip])=>ip===cur[v])?.[1].isp||'';
+  const h=[...new Set(l.filter(x=>x[1].hosting).map(x=>x[1].isp))];$('hidden').hidden=!h.length;
+  $('hidden').textContent=h.length?`Váš operátor tu není vidět. Adresa patří službě ${h.join(' a ')}, takže připojení nejspíš vede přes VPN nebo Soukromý přenos na iCloudu. Pro zobrazení operátora je dočasně vypněte a klepněte na Obnovit.`:''};
 const refresh=async force=>{
   if(busy){again=true;return}
   busy=true;$('refresh').disabled=true;$('status').textContent='Ověřuji…';
@@ -152,11 +160,11 @@ const refresh=async force=>{
     const ok=a||b;
     $('status').textContent=ok?'Online, ověřeno v '+new Date().toLocaleTimeString('cs-CZ'):'Offline, nebo jsou služby pro zjištění adresy blokované.';
     const ips=[a,b].filter(Boolean),key=ips.join();
-    if(!ok){shown='';offer('pdfMine',null);$('mine').replaceChildren(el('p','Bez připojení nejsou údaje k dispozici.','note'))}
+    if(!ok){shown='';setIsp([]);offer('pdfMine',null);$('mine').replaceChildren(el('p','Bez připojení nejsou údaje k dispozici.','note'))}
     else if(force||key!==shown){
-      offer('pdfMine',null);$('mine').replaceChildren(el('p','Načítám…','note'));
+      offer('pdfMine',null);setIsp([]);$('mine').replaceChildren(el('p','Načítám…','note'));
       const l=await Promise.all(ips.map(async i=>[i,await details(i)]));
-      show($('mine'),l);offer('pdfMine',{title:'Moje IP adresy',name:'moje-adresy',list:l,time:new Date()});shown=l.some(x=>x[1].bad.length)?'':key}
+      show($('mine'),l);setIsp(l);offer('pdfMine',{title:'Moje IP adresy',name:'moje-adresy',list:l,time:new Date()});shown=l.some(x=>x[1].bad.length)?'':key}
   }finally{busy=false;$('refresh').disabled=false;if(again){again=false;refresh()}}};
 
 let recent=[];try{recent=JSON.parse(localStorage.getItem('ip-recent'))||[]}catch{}
