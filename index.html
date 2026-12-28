@@ -8,37 +8,39 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="IP adresy">
-<meta name="theme-color" content="#0a4fe0">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#c6f2df">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="referrer" content="no-referrer">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#f3f4f6);--dim:light-dark(#555,#a9b0bb);--line:light-dark(#d9d9d9,#2c323c);--blue:#0a4fe0;--red:light-dark(#c81e18,#ff8078)}
+:root{color-scheme:light;--bg:#fff;--ink:#0f2a24;--dim:#50625d;--line:#dbe5e1;--accent:#0b6b57;--red:#b3261e}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{background:var(--blue);color:#fff}
+html{background:#a9e6d0}
+body::before{content:'';position:fixed;inset:0;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 900' preserveAspectRatio='none'%3E%3Cpath d='M0 250C110 190 230 330 400 240V900H0Z' fill='%23fff' fill-opacity='.33'/%3E%3Cpath d='M0 420C140 350 260 500 400 400V900H0Z' fill='%23fff' fill-opacity='.27'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat,linear-gradient(170deg,#c6f2df,#7fd9bd)}
+body{margin:0;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{color:#06382e}
+main.w{background:var(--bg);border-radius:26px;width:min(980px,100% - 24px);margin-bottom:calc(24px + env(safe-area-inset-bottom));box-shadow:0 10px 30px #0b6b5726}
 .w{max-width:980px;margin:auto;padding:24px max(18px,env(safe-area-inset-right)) 28px max(18px,env(safe-area-inset-left))}
-header .w{padding-top:calc(20px + env(safe-area-inset-top))}
+header .w{padding-inline:max(30px,env(safe-area-inset-left));padding-top:calc(20px + env(safe-area-inset-top))}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-h1{font-size:22px;margin:0}h2{font-size:24px;line-height:1.2;margin:0 0 12px}h3{font-size:19px;margin:28px 0 6px;overflow-wrap:anywhere}
+h1{font-size:22px;margin:0}h2{font-size:22px;line-height:1.2;margin:0 0 12px}h3{font-size:19px;margin:28px 0 6px;overflow-wrap:anywhere}
 button,input{font:inherit;min-height:44px;border-radius:8px}
-button{border:0;padding:8px 16px;font-weight:600;cursor:pointer;background:var(--blue);color:#fff}
-header button{background:#fff;color:#0a3cae}
+button{border:0;padding:8px 16px;font-weight:600;cursor:pointer;background:var(--accent);color:#fff}
 button:disabled{opacity:.6}
-:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
+:focus-visible{outline:3px solid #06382e;outline-offset:2px}
 .me{margin-top:22px}.me p{margin:0}
 .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:18px}
 .ip{font-size:clamp(30px,7vw,52px);line-height:1.1;font-weight:750;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #ip6{font-size:clamp(21px,4.6vw,36px)}.ip.no{font-size:20px!important;font-weight:500}
-form{display:flex;gap:10px;flex-wrap:wrap}input{flex:1 1 220px;padding:8px 14px;font-size:16px;border:1px solid var(--dim);background:var(--bg);color:var(--ink)}
+form{display:flex;gap:10px;flex-wrap:wrap}input{flex:1 1 150px;padding:8px 14px;font-size:16px;border:1px solid var(--dim);background:var(--bg);color:var(--ink)}
 dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);margin:0}
 dt,dd{margin:0;padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}dt{color:var(--dim);padding-right:12px}
 .note{color:var(--dim);font-size:14px;max-width:70ch}.err{color:var(--red)}
 .pdf{margin-top:16px}#pdfMsg:empty{display:none}
 .isp{flex-basis:100%;font-size:18px}.isp:empty{display:none}#hidden{background:#fff;color:#111;border-radius:8px;padding:12px 14px;margin-bottom:16px}
-main a{color:light-dark(#0a4fe0,#8fb4ff);display:inline-block;padding:10px 0}
+main a{color:var(--accent);display:inline-block;padding:10px 0}
 #recent{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#recent button{background:none;color:var(--ink);border:1px solid var(--line);font-weight:400}
 </style>
 </head>
@@ -169,7 +171,7 @@ const makePdf=({title,list,extra,time})=>{
   put([line('Zjištěno '+time.toLocaleString('cs-CZ',{dateStyle:'long',timeStyle:'medium'}),L,R-L,10,'normal',90)],6);
   for(const[ip,r]of list){
     if(y>END-35){d.addPage();y=22}
-    put([line(ip,L,R-L,14,'bold')],0);d.setDrawColor(10,79,224);d.setLineWidth(.6);d.line(L,y-3,R,y-3);y+=4;
+    put([line(ip,L,R-L,14,'bold')],0);d.setDrawColor(11,107,87);d.setLineWidth(.6);d.line(L,y-3,R,y-3);y+=4;
     for(const[k,v]of r.rows)put([line(k,L,V-L-3,10,'normal',90),line(v,V,R-V,10)]);
     if(r.bad.length)put([line('Nepodařilo se načíst: '+r.bad.join(', ')+'.',L,R-L,10,'bold')]);
     y+=6}
