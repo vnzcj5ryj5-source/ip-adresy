@@ -1,4 +1,4 @@
-# IP adresy
+# IP ALL
 
 Webová aplikace, která ukáže vaši veřejnou IPv4 a IPv6 adresu, vyhledá registraci domény (jako WHOIS) nebo údaje o IP adrese a výsledek automaticky uloží do PDF. Umí také najít všechny IP adresy v souboru (PDF, Excel, CSV, Word, ZIP, text) a udělat z nich přehled; soubor se zpracuje v zařízení a nikam se neodesílá.
 
