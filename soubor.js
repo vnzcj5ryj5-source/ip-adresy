@@ -6,6 +6,8 @@ const norm6 = s => { try { return new URL(`http://[${s}]/`).hostname.slice(1, -1
 
 // Vrátí { ip: { count, lines } }; stejná IPv6 v různém zápisu se počítá jako jedna adresa.
 const findIps = (text, found = new Map()) => {
+  found.invalid ||= new Set();
+  text = text.replace(/[\[(]([.:])[\])]/g, '$1'); // zápis 1[.]2[.]3[.]4
   const add = (ip, line, at) => {
     const f = found.get(ip) || { count: 0, lines: [] };
     f.count++;
@@ -17,7 +19,7 @@ const findIps = (text, found = new Map()) => {
     found.set(ip, f);
   };
   for (const line of text.split(/\r\n|\r|\n/)) {
-    for (const m of line.matchAll(/(^|[^\d.])((?:\d{1,3}\.){3}\d{1,3})(?!\d|\.\d)/g)) if (is4(m[2])) add(m[2], line, m.index);
+    for (const m of line.matchAll(/(^|[^\d.])((?:\d{1,3}\.){3}\d{1,3})(?!\d|\.\d)/g)) is4(m[2]) ? add(m[2], line, m.index) : found.invalid.add(m[2]);
     if (line.includes(':')) for (const m of line.matchAll(/(^|[^\w:.])([0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,8})(?![\w])/gi)) {
       let s = m[2]; if (s.endsWith(':') && !s.endsWith('::')) s = s.slice(0, -1);
       const g = s.split(':').filter(Boolean);
