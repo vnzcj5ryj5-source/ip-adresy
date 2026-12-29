@@ -8,20 +8,20 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="IP ALL">
-<meta name="theme-color" content="#c6f2df">
+<meta name="theme-color" content="#b9dcff">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="ipall-192.png">
-<link rel="apple-touch-icon" href="ipall-180.png">
+<link rel="icon" href="ipall-modra-192.png">
+<link rel="apple-touch-icon" href="ipall-modra-180.png">
 <meta name="referrer" content="no-referrer">
 <style>
-:root{color-scheme:light;--bg:#fff;--ink:#0f2a24;--dim:#50625d;--line:#dbe5e1;--accent:#0b6b57;--red:#b3261e}
+:root{color-scheme:light;--bg:#fff;--ink:#0c1d33;--dim:#34495f;--line:#cfe0f1;--accent:#0a4a94;--red:#b3261e}
 *{box-sizing:border-box;min-width:0}
-html{background:#a9e6d0}
-body::before{content:'';position:fixed;inset:0;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 900' preserveAspectRatio='none'%3E%3Cpath d='M0 250C110 190 230 330 400 240V900H0Z' fill='%23fff' fill-opacity='.33'/%3E%3Cpath d='M0 420C140 350 260 500 400 400V900H0Z' fill='%23fff' fill-opacity='.27'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat,linear-gradient(170deg,#c6f2df,#7fd9bd)}
+html{background:#b9dcff}
+body::before{content:'';position:fixed;inset:0;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 900' preserveAspectRatio='none'%3E%3Cpath d='M0 250C110 190 230 330 400 240V900H0Z' fill='%23fff' fill-opacity='.33'/%3E%3Cpath d='M0 420C140 350 260 500 400 400V900H0Z' fill='%23fff' fill-opacity='.27'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat,linear-gradient(170deg,#b9dcff,#9fcdfb)}
 body{margin:0;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{color:#06382e}
-main.w{background:var(--bg);border-radius:26px;width:min(980px,100% - 24px);margin-bottom:calc(24px + env(safe-area-inset-bottom));box-shadow:0 10px 30px #0b6b5726}
+header{color:#0c1d33}
+main.w{background:var(--bg);border-radius:26px;width:min(980px,100% - 24px);margin-bottom:calc(24px + env(safe-area-inset-bottom));box-shadow:0 10px 30px #0a4a9426}
 .w{max-width:980px;margin:auto;padding:24px max(18px,env(safe-area-inset-right)) 28px max(18px,env(safe-area-inset-left))}
 header .w{padding-inline:max(30px,env(safe-area-inset-left));padding-top:calc(20px + env(safe-area-inset-top))}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -29,7 +29,7 @@ h1{font-size:22px;margin:0}h2{font-size:22px;line-height:1.2;margin:0 0 12px}h3{
 button,input{font:inherit;min-height:44px;border-radius:8px}
 button{border:0;padding:8px 16px;font-weight:600;cursor:pointer;background:var(--accent);color:#fff}
 button:disabled{opacity:.6}
-:focus-visible{outline:3px solid #06382e;outline-offset:2px}
+:focus-visible{outline:3px solid #0c1d33;outline-offset:2px}
 .me{margin-top:22px}.me p{margin:0}
 .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:18px}
 .ip{font-size:clamp(30px,7vw,52px);line-height:1.1;font-weight:750;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
@@ -41,7 +41,7 @@ dt,dd{margin:0;padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:a
 .exp{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 12px}[hidden]{display:none!important}#run{display:flex;gap:12px;align-items:center;margin:12px 0}progress{flex:1;height:12px;accent-color:var(--accent)}#filter{width:100%;margin-bottom:10px}#pdfMsg:empty{display:none}
 .isp{flex-basis:100%;font-size:18px}.isp:empty{display:none}#hidden{background:#fff;color:#111;border-radius:8px;padding:12px 14px;margin-bottom:16px}
 main a{color:var(--accent);display:inline-block;padding:10px 0}
-.btn{position:relative;overflow:hidden;vertical-align:top;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}#file{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0;padding:0}#file::file-selector-button{width:100%;height:100%;cursor:pointer}textarea{flex:1 1 100%;width:100%;font:inherit;padding:10px 14px;border:1px solid var(--dim);border-radius:8px;background:var(--bg);color:var(--ink)}#paste{margin:14px 0;border-bottom:1px solid var(--line)}#pasteForm{padding-bottom:14px}.btn:focus-within{outline:3px solid #06382e;outline-offset:2px}
+.btn{position:relative;overflow:hidden;vertical-align:top;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}#file{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0;padding:0}#file::file-selector-button{width:100%;height:100%;cursor:pointer}textarea{flex:1 1 100%;width:100%;font:inherit;padding:10px 14px;border:1px solid var(--dim);border-radius:8px;background:var(--bg);color:var(--ink)}#paste{margin:14px 0;border-bottom:1px solid var(--line)}#pasteForm{padding-bottom:14px}.btn:focus-within{outline:3px solid #0c1d33;outline-offset:2px}
 #pwForm{margin-top:14px}#pwForm[hidden]{display:none}#pwLabel{flex-basis:100%}#fileStatus{overflow-wrap:anywhere}#fileStatus:empty{display:none}
 details{border-top:1px solid var(--line)}summary{padding:12px 0;cursor:pointer;overflow-wrap:anywhere}summary span{display:block;color:var(--dim);font-size:15px}
 #recent{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#recent .clear{border-color:transparent!important;text-decoration:underline}#recent button{background:none;color:var(--ink);border:1px solid var(--line);font-weight:400}
@@ -76,7 +76,7 @@ details{border-top:1px solid var(--line)}summary{padding:12px 0;cursor:pointer;o
 <section style="margin-top:36px"><h2>Údaje o mém připojení</h2><div class="exp" id="pdfMine" role="group" aria-label="Uložit údaje" hidden></div><div id="mine"><p class="note">Načítám…</p></div></section>
 <p class="note" style="margin-top:32px">Adresa, síť a registrace pocházejí ze živých zdrojů. Poloha je vždy jen odhad podle databáze: může být o desítky až stovky kilometrů vedle, hlavně u mobilních dat. S VPN nebo Soukromým přenosem na iCloudu uvidíte adresu té služby.</p>
 <p class="note">Dotazy jdou přímo z vašeho zařízení na ipify, icanhazip, ident.me, ipwho.is, RIPEstat, Google DNS a registry domén a adres (RDAP). Historie hledání zůstává jen v tomto prohlížeči.</p>
-<p class="note">Verze 12</p><button type="button" id="update" hidden>Načíst novou verzi</button>
+<p class="note">Verze 13</p><button type="button" id="update" hidden>Načíst novou verzi</button>
 </main>
 <script src="jspdf.min.js"></script>
 <script src="pdf-font.js"></script>
@@ -214,7 +214,7 @@ const makePdf=({title,sub,summary,stats,notes,list,extra,time})=>{
     if(extra?.length)put([line('Další adresy: '+extra.join(', '),L,R-L,10)],6);d.addPage();y=22}
   for(const[ip,r]of list){
     if(y>END-35){d.addPage();y=22}
-    put([line(ip,L,R-L,14,'bold')],0);d.setDrawColor(11,107,87);d.setLineWidth(.6);d.line(L,y-3,R,y-3);y+=4;
+    put([line(ip,L,R-L,14,'bold')],0);d.setDrawColor(10,74,148);d.setLineWidth(.6);d.line(L,y-3,R,y-3);y+=4;
     for(const[k,v]of r.rows)put([line(k,L,V-L-3,10,'normal',90),line(v,V,R-V,10)]);
     if(r.bad.length)put([line('Nepodařilo se načíst: '+r.bad.join(', ')+'.',L,R-L,10,'bold')]);
     y+=6}
@@ -242,10 +242,10 @@ const makeTxt=data=>{const o=[];
 const makeDocx=data=>{
   const esc=s=>String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const run=(s,b)=>`<w:r>${b?'<w:rPr><w:b/></w:rPr>':''}<w:t xml:space="preserve">${esc(s)}</w:t></w:r>`,W=9600;
-  const body=report(data).map(x=>x.t==='table'?`<w:tbl><w:tblPr><w:tblW w:w="${W}" w:type="dxa"/><w:tblBorders>${['top','bottom','insideH'].map(k=>`<w:${k} w:val="single" w:sz="4" w:space="0" w:color="BBD9CF"/>`).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${x.w.map(p=>`<w:gridCol w:w="${W*p/100}"/>`).join('')}</w:tblGrid>${[...(x.head?[x.head]:[]),...x.rows].map((r,i)=>`<w:tr><w:trPr><w:cantSplit/>${x.head&&!i?'<w:tblHeader/>':''}</w:trPr>${r.map((c,k)=>`<w:tc><w:tcPr><w:tcW w:w="${W*x.w[k]/100}" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr>${run(c,x.head&&!i)}</w:p></w:tc>`).join('')}</w:tr>`).join('')}</w:tbl><w:p/>`
+  const body=report(data).map(x=>x.t==='table'?`<w:tbl><w:tblPr><w:tblW w:w="${W}" w:type="dxa"/><w:tblBorders>${['top','bottom','insideH'].map(k=>`<w:${k} w:val="single" w:sz="4" w:space="0" w:color="B5CFEA"/>`).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${x.w.map(p=>`<w:gridCol w:w="${W*p/100}"/>`).join('')}</w:tblGrid>${[...(x.head?[x.head]:[]),...x.rows].map((r,i)=>`<w:tr><w:trPr><w:cantSplit/>${x.head&&!i?'<w:tblHeader/>':''}</w:trPr>${r.map((c,k)=>`<w:tc><w:tcPr><w:tcW w:w="${W*x.w[k]/100}" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr>${run(c,x.head&&!i)}</w:p></w:tc>`).join('')}</w:tr>`).join('')}</w:tbl><w:p/>`
     :`<w:p>${x.t==='p'?'':`<w:pPr><w:pStyle w:val="${x.t==='h1'?'Heading1':'Heading2'}"/></w:pPr>`}${run(x.x)}</w:p>`).join('');
   const ns='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"',X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',P='http://schemas.openxmlformats.org/package/2006/',O='http://schemas.openxmlformats.org/officeDocument/2006/relationships/',M='application/vnd.openxmlformats-officedocument.wordprocessingml.';
-  const head=(n,z)=>`<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="100"/><w:outlineLvl w:val="${n-1}"/></w:pPr><w:rPr><w:b/><w:color w:val="0B6B57"/><w:sz w:val="${z}"/></w:rPr></w:style>`;
+  const head=(n,z)=>`<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="100"/><w:outlineLvl w:val="${n-1}"/></w:pPr><w:rPr><w:b/><w:color w:val="0A4A94"/><w:sz w:val="${z}"/></w:rPr></w:style>`;
   const files={'[Content_Types].xml':`${X}<Types xmlns="${P}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="${M}document.main+xml"/><Override PartName="/word/styles.xml" ContentType="${M}styles+xml"/></Types>`,
     '_rels/.rels':`${X}<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${O}officeDocument" Target="word/document.xml"/></Relationships>`,
     'word/_rels/document.xml.rels':`${X}<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${O}styles" Target="styles.xml"/></Relationships>`,
