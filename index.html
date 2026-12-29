@@ -30,7 +30,7 @@ button,input{font:inherit;min-height:44px;border-radius:8px}
 button{border:0;padding:8px 16px;font-weight:600;cursor:pointer;background:var(--accent);color:#fff}
 button:disabled{opacity:.6}
 :focus-visible{outline:3px solid #0c1d33;outline-offset:2px}
-.me{margin-top:22px}.me p{margin:0}
+#me{border-top:0;border-bottom:1px solid var(--line);margin-bottom:26px}#me>summary{font-weight:600;padding-top:0}.me{padding:8px 0 18px}#status{margin-bottom:12px!important}.me p{margin:0}
 .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:18px}
 .ip{font-size:clamp(30px,7vw,52px);line-height:1.1;font-weight:750;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #ip6{font-size:clamp(21px,4.6vw,36px)}.ip.no{font-size:20px!important;font-weight:500}
@@ -39,7 +39,7 @@ dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);margin:0}
 dt,dd{margin:0;padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}dt{color:var(--dim);padding-right:12px}
 .note{color:var(--dim);font-size:14px;max-width:70ch}.err{color:var(--red)}
 .exp{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 12px}[hidden]{display:none!important}.run{display:flex;gap:12px;align-items:center;margin:12px 0}progress{flex:1;height:12px;accent-color:var(--accent)}#filter,#cmpFilter{width:100%;margin-bottom:10px}#cmpList{list-style:none;padding:0;margin:14px 0}#cmpList:empty,#cmpStatus:empty{display:none}#cmpList li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}#cmpList span{overflow-wrap:anywhere}#cmpList small{display:block;color:var(--dim)}#cmpList small.err{color:var(--red)}#cmpList button{flex:none;background:none;color:var(--accent);padding:8px}#pdfMsg:empty{display:none}
-.isp{flex-basis:100%;font-size:18px}.isp:empty{display:none}#hidden{background:#fff;color:#111;border-radius:8px;padding:12px 14px;margin-bottom:16px}
+.isp{flex-basis:100%;font-size:18px}.isp:empty{display:none}#hidden{background:#e4f1ff;color:var(--ink);border-radius:8px;padding:12px 14px;margin-bottom:16px}
 main a{color:var(--accent);display:inline-block;padding:10px 0}
 .btn{position:relative;overflow:hidden;vertical-align:top;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}.btn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0;padding:0}.btn input::file-selector-button{width:100%;height:100%;cursor:pointer}textarea{flex:1 1 100%;width:100%;font:inherit;padding:10px 14px;border:1px solid var(--dim);border-radius:8px;background:var(--bg);color:var(--ink)}#paste{margin:14px 0;border-bottom:1px solid var(--line)}#pasteForm{padding-bottom:14px}.btn:focus-within{outline:3px solid #0c1d33;outline-offset:2px}
 #pwForm{margin-top:14px}#pwForm[hidden]{display:none}#pwLabel{flex-basis:100%}#fileStatus{overflow-wrap:anywhere}#fileStatus:empty{display:none}
@@ -49,14 +49,19 @@ details{border-top:1px solid var(--line)}summary{padding:12px 0;cursor:pointer;o
 </head>
 <body>
 <header><div class="w">
-<div class="top"><h1>IP ALL</h1><button id="refresh" type="button">Obnovit</button></div>
+<div class="top"><h1>IP ALL</h1></div>
+</div></header>
+<main class="w">
+<details id="me"><summary>Moje IP adresa a údaje o připojení</summary>
 <div class="me">
 <p>Moje IPv4</p><div class="row"><div class="ip no" id="ip4">Zjišťuji…</div><button type="button" id="copy4" hidden>Kopírovat</button><div class="isp" id="isp4"></div></div>
 <p>Moje IPv6</p><div class="row"><div class="ip no" id="ip6">Zjišťuji…</div><button type="button" id="copy6" hidden>Kopírovat</button><div class="isp" id="isp6"></div></div>
 <p id="hidden" role="status" hidden></p>
 <p id="status" role="status"></p>
-</div></div></header>
-<main class="w">
+<button id="refresh" type="button">Obnovit</button>
+<div class="exp" id="pdfMine" role="group" aria-label="Uložit údaje" hidden></div>
+<div id="mine"></div>
+</div></details>
 <h2>Vyhledat doménu nebo IP adresu</h2>
 <p class="note">Ukáže registraci domény i údaje o jejích IP adresách. Výsledek pak můžete uložit jako PDF, TXT nebo DOCX.</p>
 <form id="form"><input id="q" aria-label="Doména nebo IP adresa" placeholder="seznam.cz nebo 8.8.8.8" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"><button id="go">Vyhledat</button></form>
@@ -82,10 +87,9 @@ details{border-top:1px solid var(--line)}summary{padding:12px 0;cursor:pointer;o
 <div class="exp" id="pdfCmp" role="group" aria-label="Uložit porovnání" hidden></div>
 <button type="button" id="cmpRetry" hidden>Zkusit znovu chybějící</button>
 <div id="cmpOut"></div></section>
-<section style="margin-top:36px"><h2>Údaje o mém připojení</h2><div class="exp" id="pdfMine" role="group" aria-label="Uložit údaje" hidden></div><div id="mine"><p class="note">Načítám…</p></div></section>
 <p class="note" style="margin-top:32px">Adresa, síť a registrace pocházejí ze živých zdrojů. Poloha je vždy jen odhad podle databáze: může být o desítky až stovky kilometrů vedle, hlavně u mobilních dat. S VPN nebo Soukromým přenosem na iCloudu uvidíte adresu té služby.</p>
 <p class="note">Dotazy jdou přímo z vašeho zařízení na ipify, icanhazip, ident.me, ipwho.is, RIPEstat, Google DNS a registry domén a adres (RDAP). Historie hledání zůstává jen v tomto prohlížeči.</p>
-<p class="note">Verze 14</p><button type="button" id="update" hidden>Načíst novou verzi</button>
+<p class="note">Verze 15</p><button type="button" id="update" hidden>Načíst novou verzi</button>
 </main>
 <script src="jspdf.min.js"></script>
 <script src="pdf-font.js"></script>
@@ -291,6 +295,7 @@ const setIsp=l=>{
   const h=[...new Set(l.filter(x=>x[1].hosting).map(x=>x[1].isp))];$('hidden').hidden=!h.length;
   $('hidden').textContent=h.length?`Váš operátor tu není vidět. Adresa patří službě ${h.join(' a ')}, takže připojení nejspíš vede přes VPN nebo Soukromý přenos na iCloudu. Pro zobrazení operátora je dočasně vypněte a klepněte na Obnovit.`:''};
 const refresh=async force=>{
+  if(!$('me').open)return; // vlastní adresa se zjišťuje, až když si ji člověk rozbalí
   if(busy){again=true;return}
   busy=true;$('refresh').disabled=true;$('status').textContent='Ověřuji…';
   try{
@@ -439,7 +444,7 @@ addEventListener('online',()=>refresh());addEventListener('offline',()=>refresh(
 navigator.connection?.addEventListener?.('change',()=>refresh());
 document.addEventListener('visibilitychange',()=>document.hidden||refresh());
 setInterval(()=>document.hidden||refresh(),60000);
-drawRecent();refresh();
+$('me').ontoggle=()=>refresh();drawRecent();
 // Nová verze se načte sama, ale jen když nejsou rozdělané výsledky.
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   const sw=navigator.serviceWorker,had=!!sw.controller;let fresh=false;
