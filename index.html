@@ -73,6 +73,7 @@ details{border-top:1px solid var(--line)}summary{padding:12px 0;cursor:pointer;o
 <section style="margin-top:36px"><h2>Údaje o mém připojení</h2><button type="button" id="pdfMine" hidden>Stáhnout PDF</button><div id="mine"><p class="note">Načítám…</p></div></section>
 <p class="note" style="margin-top:32px">Adresa, síť a registrace pocházejí ze živých zdrojů. Poloha je vždy jen odhad podle databáze: může být o desítky až stovky kilometrů vedle, hlavně u mobilních dat. S VPN nebo Soukromým přenosem na iCloudu uvidíte adresu té služby.</p>
 <p class="note">Dotazy jdou přímo z vašeho zařízení na ipify, icanhazip, ident.me, ipwho.is, RIPEstat, Google DNS a registry domén a adres (RDAP). Historie hledání zůstává jen v tomto prohlížeči.</p>
+<p class="note">Verze 8</p><button type="button" id="update" hidden>Načíst novou verzi</button>
 </main>
 <script src="jspdf.min.js"></script>
 <script src="pdf-font.js"></script>
@@ -300,7 +301,15 @@ navigator.connection?.addEventListener?.('change',()=>refresh());
 document.addEventListener('visibilitychange',()=>document.hidden||refresh());
 setInterval(()=>document.hidden||refresh(),60000);
 drawRecent();refresh();
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Nová verze se načte sama, ale jen když nejsou rozdělané výsledky.
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  const sw=navigator.serviceWorker,had=!!sw.controller;let fresh=false;
+  const idle=()=>!$('q').value&&!$('pasteText').value&&!ready.pdfFound&&!fseq;
+  const swap=()=>{if(fresh&&idle())location.reload()};
+  sw.addEventListener('controllerchange',()=>{if(!had)return;fresh=true;if(idle())swap();else $('update').hidden=false});
+  $('update').onclick=()=>location.reload();
+  sw.register('sw.js',{updateViaCache:'none'}).then(g=>document.addEventListener('visibilitychange',()=>document.hidden||g.update().catch(()=>{}))).catch(()=>{});
+}
 }
 </script>
 </body>

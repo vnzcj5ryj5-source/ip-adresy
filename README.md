@@ -9,4 +9,4 @@ Spuštění: https://vnzcj5ryj5-source.github.io/ip-adresy/
 
 Údaje se načítají živě z ipify, icanhazip, ident.me, ipwho.is, RIPEstat, RDAP a Google DNS. Poloha je jen odhad.
 
-Při změně souborů zvyšte číslo `CACHE` v `sw.js`. Licence použitých knihoven jsou v `LICENSES.txt`.
+Při změně souborů zvyšte číslo `CACHE` v `sw.js` a „Verze“ v `index.html`. Licence použitých knihoven jsou v `LICENSES.txt`.
