@@ -41,6 +41,9 @@ dt,dd{margin:0;padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:a
 .pdf{margin-top:16px}#pdfMsg:empty{display:none}
 .isp{flex-basis:100%;font-size:18px}.isp:empty{display:none}#hidden{background:#fff;color:#111;border-radius:8px;padding:12px 14px;margin-bottom:16px}
 main a{color:var(--accent);display:inline-block;padding:10px 0}
+.vh{position:absolute;width:1px;height:1px;min-height:0;opacity:0}.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}.vh:focus-visible+.btn{outline:3px solid #06382e;outline-offset:2px}
+#pwForm{margin-top:14px}#pwForm[hidden]{display:none}#pwLabel{flex-basis:100%}#fileStatus{overflow-wrap:anywhere}#fileStatus:empty{display:none}
+details{border-top:1px solid var(--line)}summary{padding:12px 0;cursor:pointer;overflow-wrap:anywhere}summary span{display:block;color:var(--dim);font-size:15px}
 #recent{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#recent button{background:none;color:var(--ink);border:1px solid var(--line);font-weight:400}
 </style>
 </head>
@@ -61,12 +64,19 @@ main a{color:var(--accent);display:inline-block;padding:10px 0}
 <div class="pdf"><button type="button" id="pdfFound" hidden>Stáhnout PDF</button></div>
 <p id="pdfMsg" class="err" role="alert"></p>
 <div id="found" aria-live="polite"></div>
+<section style="margin-top:36px"><h2>IP adresy ze souboru</h2>
+<p class="note">Nahrajte PDF, Excel, CSV, Word, ZIP nebo text, třeba historii přihlášení z banky. Soubor zůstane ve vašem zařízení, k vyhledání se odešlou jen nalezené IP adresy.</p>
+<input type="file" id="file" class="vh"><label for="file" class="btn">Vybrat soubor</label> <button type="button" id="pdfFile" hidden>Stáhnout PDF</button>
+<form id="pwForm" hidden><label for="pw" id="pwLabel"></label><input type="password" id="pw" autocomplete="off"><button>Otevřít</button></form>
+<p id="fileStatus" role="status"></p><div id="fileOut"></div></section>
 <section style="margin-top:36px"><h2>Údaje o mém připojení</h2><button type="button" id="pdfMine" hidden>Stáhnout PDF</button><div id="mine"><p class="note">Načítám…</p></div></section>
 <p class="note" style="margin-top:32px">Adresa, síť a registrace pocházejí ze živých zdrojů. Poloha je vždy jen odhad podle databáze: může být o desítky až stovky kilometrů vedle, hlavně u mobilních dat. S VPN nebo Soukromým přenosem na iCloudu uvidíte adresu té služby.</p>
 <p class="note">Dotazy jdou přímo z vašeho zařízení na ipify, icanhazip, ident.me, ipwho.is, RIPEstat, Google DNS a registry domén a adres (RDAP). Historie hledání zůstává jen v tomto prohlížeči.</p>
 </main>
 <script src="jspdf.min.js"></script>
 <script src="pdf-font.js"></script>
+<script src="fflate.js"></script>
+<script src="soubor.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -91,9 +101,11 @@ const details=async ip=>{
     get(`https://ipwho.is/${e}?lang=en`),get(`https://stat.ripe.net/data/prefix-overview/data.json?resource=${e}`),get(`https://rdap.db.ripe.net/ip/${ip}`,'json',8000).catch(()=>get(`https://rdap.org/ip/${ip}`,'json',8000)),dns(ptrName(ip),'PTR')]);
   const rows=[['Verze',family(ip)===4?'IPv4':'IPv6']],bad=[];
   const G=g.value;
-  if(G&&G.success===false&&/reserved|private/i.test(G.message||''))return{rows:[...rows,['Typ','Soukromá nebo vyhrazená adresa. Na internetu nemá polohu ani poskytovatele.']],bad};
+  if(G&&G.success===false&&/reserved|private/i.test(G.message||''))return{local:true,rows:[...rows,['Typ','Soukromá nebo vyhrazená adresa. Na internetu nemá polohu ani poskytovatele.']],bad};
+  let land='';
   if(G?.success){
     let country=G.country;try{country=new Intl.DisplayNames(['cs'],{type:'region'}).of(G.country_code)||country}catch{}
+    land=country;
     rows.push(['Země',country],['Kraj a město (odhad)',[G.region,G.city].filter(Boolean).join(', ')],['Souřadnice (odhad)',G.latitude!=null&&G.longitude!=null?`${G.latitude.toFixed(3)}, ${G.longitude.toFixed(3)}`:'']);
     const z=G.timezone?.id;if(z)try{rows.push(['Místní čas',new Date().toLocaleString('cs-CZ',{timeZone:z,dateStyle:'medium',timeStyle:'short'})+` (${z})`])}catch{}
   }else bad.push('poloha');
@@ -106,7 +118,7 @@ const details=async ip=>{
     rows.push(['Registrovaný rozsah',R.startAddress&&R.endAddress?`${R.startAddress} – ${R.endAddress}`:''],['Název rozsahu',R.name],['Držitel',o&&card(o,'fn')],['Kontakt pro zneužití',a&&card(a,'email')]);
   }else bad.push('registrace');
   if(p.status==='fulfilled')rows.push(['Reverzní DNS',p.value.map(x=>x.replace(/\.$/,'')).join(', ')||'Není nastavené']);else bad.push('reverzní DNS');
-  return{rows:rows.filter(x=>x[1]),bad,isp,hosting}};
+  return{rows:rows.filter(x=>x[1]),bad,isp,hosting,country:G?.success?land:'',city:G?.success?G.city:''}};
 
 // Registrace domény (nástupce WHOIS, protokol RDAP)
 const STAV={active:'aktivní',inactive:'neaktivní',locked:'uzamčená',associated:'používaná',validated:'ověřená',
@@ -157,7 +169,7 @@ const show=(box,list)=>box.replaceChildren(...list.flatMap(([ip,d])=>{const dl=e
 
 const ready={};
 const offer=(id,data)=>{ready[id]=data;$(id).hidden=!data};
-const makePdf=({title,list,extra,time})=>{
+const makePdf=({title,sub,summary,list,extra,time})=>{
   const d=new jspdf.jsPDF({unit:'mm',format:'a4'}),L=18,V=72,R=192,END=278;let y=22;
   for(const w of['normal','bold']){d.addFileToVFS(w+'.ttf',PDF_FONT[w]);d.addFont(w+'.ttf','DejaVu',w)}
   const line=(t,x,w,size,style='normal',color=20)=>{d.setFont('DejaVu',style);d.setFontSize(size);return{t:d.splitTextToSize(String(t),w),x,size,style,color,h:size*.5}};
@@ -169,18 +181,22 @@ const makePdf=({title,list,extra,time})=>{
   d.setProperties({title});
   put([line(title,L,R-L,18,'bold')],1);
   put([line('Zjištěno '+time.toLocaleString('cs-CZ',{dateStyle:'long',timeStyle:'medium'}),L,R-L,10,'normal',90)],6);
+  if(sub)put([line(sub,L,R-L,10)],4);
+  if(summary){put([line('IP adresa',L,62,10,'bold'),line('Výskytů',84,16,10,'bold'),line('Poskytovatel',102,48,10,'bold'),line('Místo (odhad)',153,R-153,10,'bold')]);
+    for(const[ip,n,isp,loc]of summary)put([line(ip,L,64,9),line(n,84,16,9),line(isp,102,48,9),line(loc,153,R-153,9)]);
+    if(extra?.length)put([line('Další adresy: '+extra.join(', '),L,R-L,10)],6);d.addPage();y=22}
   for(const[ip,r]of list){
     if(y>END-35){d.addPage();y=22}
     put([line(ip,L,R-L,14,'bold')],0);d.setDrawColor(11,107,87);d.setLineWidth(.6);d.line(L,y-3,R,y-3);y+=4;
     for(const[k,v]of r.rows)put([line(k,L,V-L-3,10,'normal',90),line(v,V,R-V,10)]);
     if(r.bad.length)put([line('Nepodařilo se načíst: '+r.bad.join(', ')+'.',L,R-L,10,'bold')]);
     y+=6}
-  if(extra?.length)put([line('Další adresy: '+extra.join(', '),L,R-L,10)],6);
+  if(extra?.length&&!summary)put([line('Další adresy: '+extra.join(', '),L,R-L,10)],6);
   put([line('Poloha je jen odhad podle databáze. Zdroje: ipwho.is, RIPEstat, RDAP, Google DNS.',L,R-L,9,'normal',90)]);
   const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFont('DejaVu','normal');d.setFontSize(9);d.setTextColor(90);d.text(i+' / '+n,R,289,{align:'right'})}
   return d.output('blob')};
 const savePdf=async(id,auto)=>{
-  const data=ready[id];if(!data)return;$('pdfMsg').textContent='';
+  const data=ready[id];if(!data)return;$(id).after($('pdfMsg'));$('pdfMsg').textContent='';
   try{
     const p=x=>String(x).padStart(2,'0'),t=data.time;
     const what=data.name.replace(/^[a-z]+:\/\//i,'').replace(/[^\p{L}\p{N}.-]+/gu,'-').slice(0,60);
@@ -240,8 +256,35 @@ const search=async()=>{
     recent=[s,...recent.filter(x=>x!==s)].slice(0,6);try{localStorage.setItem('ip-recent',JSON.stringify(recent))}catch{}drawRecent();
   }catch{say('Vyhledání se nezdařilo. Zkontrolujte připojení a zkuste to znovu.','err')}};
 
+// Přehled IP adres ze souboru
+const LIMIT=100;let fseq=0,answer=null;
+const askPassword=wrong=>new Promise(res=>{answer?.(null);answer=res;$('pwLabel').textContent=wrong?'Heslo nesouhlasí, zkuste to znovu.':'PDF je chráněné heslem. Zadejte ho, zůstane jen v tomto zařízení.';$('pwForm').hidden=false;$('pw').value='';$('pw').focus()});
+$('pwForm').onsubmit=e=>{e.preventDefault();const a=answer;answer=null;$('pwForm').hidden=true;a?.($('pw').value);$('pw').value=''};
+const where=d=>[d.country,d.city].filter(Boolean).join(', ');
+const scan=async file=>{
+  const my=++fseq,st=$('fileStatus'),box=$('fileOut'),live=()=>my===fseq;
+  answer?.(null);answer=null;$('pwForm').hidden=true;offer('pdfFile',null);$('pdfMsg').textContent='';box.replaceChildren();st.className='';st.textContent=`Prohledávám ${file.name}…`;
+  let r;try{r=await Soubor.read(file,askPassword)}catch(e){if(live()){if(!e.user)console.error(e);st.className='err';st.textContent=e.user?e.message:'Soubor se nepodařilo přečíst.'}return}
+  if(!live())return;
+  const warn=r.bad.length?` Nepřečteno: ${r.bad.join(' ')}`:'';
+  const all=[...r.found].sort((a,b)=>b[1].count-a[1].count);
+  if(!all.length){st.textContent=`V souboru ${file.name} není žádná IP adresa.${warn} Banky je v běžných výpisech neuvádějí, hledejte spíš historii přihlášení.`;return}
+  const todo=all.slice(0,LIMIT),rest=all.slice(LIMIT).map(x=>x[0]),res=new Map();let next=0;
+  const progress=()=>live()&&(st.textContent=`Nalezeno IP adres: ${all.length}. Zjišťuji údaje ${res.size} z ${todo.length}…`);progress();
+  const pool=(items,n)=>{let i=0;return Promise.all(Array.from({length:n},async()=>{while(live()&&i<items.length){const ip=items[i++][0];const d=await details(ip),o=res.get(ip);if(!o||d.bad.length<o.bad.length)res.set(ip,d);progress()}}))};
+  await pool(todo,4);
+  const again=todo.filter(([ip])=>res.get(ip)?.bad.length);if(again.length&&live()){await new Promise(z=>setTimeout(z,2000));await pool(again,2)}
+  if(!live())return;
+  const list=todo.map(([ip,f])=>{const d=res.get(ip);return[ip,{...d,rows:[...d.rows,['Výskytů v souboru',f.count],...f.lines.map((l,i)=>[i?'':'Kde v souboru',l])]}]});
+  const summary=todo.map(([ip,f])=>{const d=res.get(ip);return[ip,f.count+'×',d.isp||(d.local?'Soukromá nebo vyhrazená adresa':'Nezjištěno'),where(d)]});
+  const total=all.reduce((n,x)=>n+x[1].count,0);
+  st.textContent=`${file.name}: různých IP adres ${all.length}, výskytů celkem ${total}.${rest.length?` Údaje jsou zjištěné pro ${LIMIT} nejčastějších, zbylé jsou vypsané na konci.`:''}${warn}`;
+  box.replaceChildren(...list.map(([ip,d],i)=>{const x=el('details'),s=el('summary');s.append(el('b',ip),el('span',summary[i].slice(1).filter(Boolean).join(' · ')));const c=el('div');show(c,[[ip,d]]);c.querySelector('h3').remove();x.append(s,c);return x}),...(rest.length?[el('p','Další adresy: '+rest.join(', '))]:[]));
+  offer('pdfFile',{title:'IP adresy ze souboru',sub:st.textContent,name:'soubor-'+file.name.replace(/\.[^.]*$/,''),list,summary,extra:rest,time:new Date()});savePdf('pdfFile',true)};
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)scan(f)};
+
 $('form').onsubmit=e=>{e.preventDefault();search()};
-for(const i of['pdfFound','pdfMine'])$(i).onclick=()=>savePdf(i);
+for(const i of['pdfFound','pdfMine','pdfFile'])$(i).onclick=()=>savePdf(i);
 $('refresh').onclick=()=>refresh(true);
 for(const v of[4,6])$('copy'+v).onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(cur[v]);b.textContent='Zkopírováno'}catch{getSelection().selectAllChildren($('ip'+v));b.textContent='Označeno'}setTimeout(()=>b.textContent='Kopírovat',1500)};
 addEventListener('online',()=>refresh());addEventListener('offline',()=>refresh());
