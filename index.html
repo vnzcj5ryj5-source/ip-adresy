@@ -38,6 +38,7 @@ form{display:flex;gap:10px;flex-wrap:wrap}input{flex:1 1 150px;padding:8px 14px;
 dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);margin:0}
 dt,dd{margin:0;padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}dt{color:var(--dim);padding-right:12px}
 .note{color:var(--dim);font-size:14px;max-width:70ch}.err{color:var(--red)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;cursor:pointer}.chk input{flex:none;width:22px;height:22px;min-height:0;margin:0;accent-color:var(--accent)}
 .exp{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 12px}[hidden]{display:none!important}#run{display:flex;gap:12px;align-items:center;margin:12px 0}progress{flex:1;height:12px;accent-color:var(--accent)}#filter{width:100%;margin-bottom:10px}#pdfMsg:empty{display:none}
 .isp{flex-basis:100%;font-size:18px}.isp:empty{display:none}#hidden{background:#fff;color:#111;border-radius:8px;padding:12px 14px;margin-bottom:16px}
 main a{color:var(--accent);display:inline-block;padding:10px 0}
@@ -58,8 +59,9 @@ details{border-top:1px solid var(--line)}summary{padding:12px 0;cursor:pointer;o
 </div></div></header>
 <main class="w">
 <h2>Vyhledat doménu nebo IP adresu</h2>
-<p class="note">Ukáže registraci domény i údaje o jejích IP adresách a výsledek rovnou uloží do PDF. Uložit ho můžete i jako TXT nebo DOCX.</p>
+<p class="note">Ukáže registraci domény i údaje o jejích IP adresách. Výsledek pak můžete uložit jako PDF, TXT nebo DOCX.</p>
 <form id="form"><input id="q" aria-label="Doména nebo IP adresa" placeholder="seznam.cz nebo 8.8.8.8" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"><button id="go">Vyhledat</button></form>
+<label class="chk"><input type="checkbox" id="auto"> Po vyhledání hned uložit PDF</label>
 <div id="recent"></div>
 <div class="exp" id="pdfFound" role="group" aria-label="Uložit výsledek" hidden></div>
 <p id="pdfMsg" class="err" role="alert"></p>
@@ -76,7 +78,7 @@ details{border-top:1px solid var(--line)}summary{padding:12px 0;cursor:pointer;o
 <section style="margin-top:36px"><h2>Údaje o mém připojení</h2><div class="exp" id="pdfMine" role="group" aria-label="Uložit údaje" hidden></div><div id="mine"><p class="note">Načítám…</p></div></section>
 <p class="note" style="margin-top:32px">Adresa, síť a registrace pocházejí ze živých zdrojů. Poloha je vždy jen odhad podle databáze: může být o desítky až stovky kilometrů vedle, hlavně u mobilních dat. S VPN nebo Soukromým přenosem na iCloudu uvidíte adresu té služby.</p>
 <p class="note">Dotazy jdou přímo z vašeho zařízení na ipify, icanhazip, ident.me, ipwho.is, RIPEstat, Google DNS a registry domén a adres (RDAP). Historie hledání zůstává jen v tomto prohlížeči.</p>
-<p class="note">Verze 10</p><button type="button" id="update" hidden>Načíst novou verzi</button>
+<p class="note">Verze 11</p><button type="button" id="update" hidden>Načíst novou verzi</button>
 </main>
 <script src="jspdf.min.js"></script>
 <script src="pdf-font.js"></script>
@@ -263,7 +265,10 @@ const saveAs=async(id,k,auto)=>{
     if(navigator.standalone&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return;if(auto)return note(id,'Soubory jsou připravené. Uložte je tlačítkem PDF, TXT nebo DOCX.',true)}}
     download(f);
   }catch(e){console.error(e);note(id,`Soubor ${k.toUpperCase()} se nepodařilo vytvořit. Obnovte aplikaci a zkuste to znovu.`)}};
-const savePdf=(id,auto)=>saveAs(id,'pdf',auto);
+// Samo se PDF ukládá, jen když si to člověk zapne.
+try{$('auto').checked=localStorage.getItem('ip-auto')==='1'}catch{}
+$('auto').onchange=()=>{try{localStorage.setItem('ip-auto',$('auto').checked?'1':'0')}catch{}};
+const savePdf=id=>{if($('auto').checked)saveAs(id,'pdf',true)};
 const sendAll=async id=>{
   const data=ready[id];if(!data)return;note(id,'');
   try{const files=['pdf','docx','txt'].map(k=>makeFile(data,k));
@@ -295,7 +300,7 @@ const refresh=async force=>{
     else if(force||key!==shown){
       offer('pdfMine',null);setIsp([]);$('mine').replaceChildren(el('p','Načítám…','note'));
       const l=await Promise.all(ips.map(async i=>[i,await details(i,true)]));
-      show($('mine'),l);setIsp(l);offer('pdfMine',{title:'Moje IP adresy',name:'moje-adresy',list:l,time:new Date()});if(force)savePdf('pdfMine',true);shown=l.some(x=>x[1].bad.length)?'':key}
+      show($('mine'),l);setIsp(l);offer('pdfMine',{title:'Moje IP adresy',name:'moje-adresy',list:l,time:new Date()});if(force)savePdf('pdfMine');shown=l.some(x=>x[1].bad.length)?'':key}
   }finally{busy=false;$('refresh').disabled=false;if(again){again=false;refresh()}}};
 
 let recent=[];try{recent=JSON.parse(localStorage.getItem('ip-recent'))||[]}catch{}
@@ -319,7 +324,7 @@ const search=async()=>{
     const l=await Promise.all([...(reg?[reg]:[]),...ips.slice(0,6).map(async i=>[i,await details(i,true)])]);
     if(reg&&!ips.length)l[0][1].rows.push(['IP adresa','Doména žádnou nemá']);
     if(my!==seq)return;
-    show(box,l);offer('pdfFound',{title:'Výsledek pro '+s,name:s,list:l,extra:ips.slice(6),time:new Date()});savePdf('pdfFound',true);
+    show(box,l);offer('pdfFound',{title:'Výsledek pro '+s,name:s,list:l,extra:ips.slice(6),time:new Date()});savePdf('pdfFound');
     if(ips.length>6)box.append(el('p','Další adresy: '+ips.slice(6).join(', ')));
     recent=[s,...recent.filter(x=>x!==s)].slice(0,12);try{localStorage.setItem('ip-recent',JSON.stringify(recent))}catch{}drawRecent();
   }catch{say('Vyhledání se nezdařilo. Zkontrolujte připojení a zkuste to znovu.','err')}};
@@ -371,7 +376,7 @@ const evaluate=async(ctx,items)=>{
   const q=el('input');q.id='filter';q.placeholder='Filtrovat: adresa, země, poskytovatel';q.ariaLabel='Filtrovat adresy';q.autocapitalize='none';q.oninput=()=>{const v=q.value.trim().toLowerCase();rows.forEach(x=>x.hidden=!x.dataset.find.includes(v))};
   $('fileOut').replaceChildren(...notes.map(n=>el('p',n,'note')),...open,el('h3','Jednotlivé adresy'),...(rows.length>5?[q]:[]),...rows);
   $('retry').hidden=!miss.length;ctx.miss=miss;
-  offer('pdfFile',{title:'IP ALL: přehled IP adres',sub:st.textContent,name:ctx.files.length>1?'soubory':'soubor-'+ctx.files[0].name.replace(/\.[^.]*$/,''),list,summary,stats,notes,time:new Date()});if(!stopped)savePdf('pdfFile',true)};
+  offer('pdfFile',{title:'IP ALL: přehled IP adres',sub:st.textContent,name:ctx.files.length>1?'soubory':'soubor-'+ctx.files[0].name.replace(/\.[^.]*$/,''),list,summary,stats,notes,time:new Date()});if(!stopped)savePdf('pdfFile')};
 $('stop').onclick=()=>{stopped=true;$('stop').disabled=true;$('fileStatus').textContent='Zastavuji, dokončuji rozpracované adresy…'};
 $('retry').onclick=()=>last?.my===fseq&&evaluate(last,last.all.filter(x=>last.miss.includes(x[0])));
 $('file').onclick=e=>{e.target.value=''};

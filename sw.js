@@ -1,5 +1,5 @@
 // Ukládá jen samotnou aplikaci. Údaje o IP adresách se vždy načítají živě.
-const CACHE = 'ip-adresy-10';
+const CACHE = 'ip-adresy-11';
 const FILES = ['./', 'jspdf.min.js', 'pdf-font.js', 'fflate.js', 'soubor.js', 'manifest.webmanifest', 'ipall-192.png', 'ipall-512.png', 'ipall-180.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('ip-adresy-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
